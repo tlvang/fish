@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Feed the Fish</title>
+<style>
+  body {
+    margin: 0;
+    font-family: sans-serif;
+    background: #87ceeb; /* water blue */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  canvas {
+    background: #1e90ff; /* fish tank */
+    border: 3px solid #000;
+    margin-top: 20px;
+  }
+  button {
+    margin-top: 10px;
+    padding: 10px 20px;
+    font-size: 16px;
+  }
+  #score {
+    color: white;
+    font-size: 20px;
+    margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Feed the Fish!</h1>
+<canvas id="tank" width="600" height="400"></canvas>
+<button id="feedButton">Drop Food</button>
+<div id="score">Score: 0</div>
+
+<script>
+const canvas = document.getElementById('tank');
+const ctx = canvas.getContext('2d');
+
+let fishes = [];
+let foods = [];
+let score = 0;
+
+// Fish constructor
+function Fish(x, y, color) {
+    this.x = x;
+    this.y = y;
+    this.size = 20;
+    this.color = color;
+    this.speedX = (Math.random() * 2 + 1) * (Math.random() < 0.5 ? 1 : -1);
+    this.speedY = (Math.random() * 1 + 0.5) * (Math.random() < 0.5 ? 1 : -1);
+}
+
+// Draw fish
+Fish.prototype.draw = function() {
+    ctx.fillStyle = this.color;
+    ctx.beginPath();
+    ctx.ellipse(this.x, this.y, this.size, this.size/2, 0, 0, Math.PI*2);
+    ctx.fill();
+}
+
+// Move fish
+Fish.prototype.move = function() {
+    this.x += this.speedX;
+    this.y += this.speedY;
+
+    // Bounce off walls
+    if(this.x < this.size || this.x > canvas.width - this.size) this.speedX *= -1;
+    if(this.y < this.size || this.y > canvas.height - this.size) this.speedY *= -1;
+
+    // Move toward nearest food
+    if(foods.length > 0) {
+        let nearest = foods.reduce((a,b) => (distance(this, a) < distance(this, b) ? a : b));
+        if(this.x < nearest.x) this.x += 0.5;
+        if(this.x > nearest.x) this.x -= 0.5;
+        if(this.y < nearest.y) this.y += 0.5;
+        if(this.y > nearest.y) this.y -= 0.5;
+    }
+}
+
+// Food constructor
+function Food(x, y) {
+    this.x = x;
+    this.y = y;
+    this.size = 8;
+}
+
+// Draw food
+Food.prototype.draw = function() {
+    ctx.fillStyle = 'yellow';
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+    ctx.fill();
+}
+
+// Distance function
+function distance(a,b) {
+    return Math.hypot(a.x-b.x, a.y-b.y);
+}
+
+// Spawn fishes
+for(let i=0;i<5;i++){
+    fishes.push(new Fish(Math.random()*canvas.width, Math.random()*canvas.height, `hsl(${Math.random()*360},70%,50%)`));
+}
+
+// Drop food
+document.getElementById('feedButton').addEventListener('click', () => {
+    let x = Math.random()*(canvas.width-20)+10;
+    let y = 50; // drop from top
+    foods.push(new Food(x,y));
+});
+
+// Game loop
+function loop() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    // Draw and move fishes
+    fishes.forEach(fish => {
+        fish.move();
+        fish.draw();
+    });
+
+    // Draw food and check if eaten
+    for(let i=foods.length-1; i>=0; i--){
+        foods[i].draw();
+
+        for(let fish of fishes){
+            if(distance(fish, foods[i]) < fish.size){
+                foods.splice(i,1);
+                score++;
+                document.getElementById('score').innerText = `Score: ${score}`;
+                break;
+            }
+        }
+
+        // Food falls down
+        if(i < foods.length) foods[i].y += 1; 
+    }
+
+    requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
